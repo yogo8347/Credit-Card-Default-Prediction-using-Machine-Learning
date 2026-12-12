@@ -175,20 +175,10 @@ A classification **threshold of 0.5** was selected to balance false positives an
 ```
 credit-default-prediction/
 
-│
-├── data/
-│   ├── train_dataset.csv
-│   └── validation_dataset.csv
-│
-├── notebooks/
-│   └── analysis.ipynb
-│
-├── models/
-│   └── random_forest_model.pkl
-│
-├── report/
-│   └── project_report.pdf
-│
+├── 22324028_main.ipynb               # Main notebook (EDA, models, evaluation)
+├── Final_dataset_22324025.csv        # Full cleaned dataset
+├── train_dataset_final1.csv          # Training split
+├── validate_dataset_final.csv        # Validation split
 └── README.md
 ```
 
