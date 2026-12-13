@@ -75,10 +75,10 @@ Key variables analyzed:
 
 ### Key Insights
 
-* Payment delays strongly correlate with default probability
-* Higher credit utilization indicates higher risk
-* Irregular repayment patterns signal financial distress
-* Younger customers show slightly higher default rates
+* Payment delays are the strongest signal: correlation with default is +0.31 for the latest month's payment status and +0.38 for the delinquency streak
+* Credit utilization: the highest-utilization quartile defaults most (26%, versus 13-19% for the other quartiles)
+* Repayment behavior: customers who repay a small share of their bill default more (25% in the lowest payment-to-bill quartile, 13% in the highest)
+* Age: default rates are lowest for customers in their 30s (17%) and highest for the oldest group (25% for ages 60+); age has almost no linear correlation with default (r = 0.02)
 
 ---
 
@@ -103,13 +103,15 @@ These features capture **financial behavior patterns more effectively than raw d
 The following classification algorithms were trained and evaluated:
 
 * Logistic Regression
+* Decision Tree
 * Random Forest
+* Gradient Boosting
 * XGBoost
 * AdaBoost
-* CatBoost
 * LightGBM
 * K-Nearest Neighbors
 * Support Vector Classifier
+* Naive Bayes
 
 ---
 
@@ -130,7 +132,9 @@ The **F2 Score** was emphasized because it prioritizes **recall**, which is impo
 
 ## 🏆 Final Model Performance
 
-The **Random Forest classifier** achieved the best results.
+### 1. As evaluated in the notebook (SMOTE applied before the split)
+
+The **Random Forest classifier** scored best in the notebook's final comparison (threshold 0.50):
 
 | Metric    | Score  |
 | --------- | ------ |
@@ -139,6 +143,31 @@ The **Random Forest classifier** achieved the best results.
 | Recall    | 0.8740 |
 | F2 Score  | 0.8854 |
 | ROC-AUC   | 0.9595 |
+
+> **Read these numbers with care.** In the final cells (105-115) SMOTE is applied to the *whole*
+> dataset before it is split into train and test. The test set therefore contains synthetic
+> customers interpolated from training customers, and it is **50% defaulters**, whereas the real
+> data is about **19% defaulters**. Scores on such a test set are optimistic and are not
+> expected real-world performance. (The thresholds in cells 111 and 117 are also tuned on that
+> same test set.)
+
+### 2. Leak-free evaluation (`honest_evaluation.py`)
+
+The script uses the same cleaning and engineered features but evaluates the standard way:
+5-fold stratified cross-validation on the original data (about 19% defaulters), imputation and SMOTE
+fitted on the training part of each fold only, the threshold chosen on a validation slice of the
+training part, and every metric computed on untouched, naturally distributed rows. Mean over 5 folds:
+
+| Model         | ROC-AUC | PR-AUC | Precision @0.5 | Recall @0.5 | F2 @0.5 | Precision (tuned) | Recall (tuned) | F2 (tuned) |
+| ------------- | ------- | ------ | -------------- | ----------- | ------- | ----------------- | -------------- | ---------- |
+| Random Forest | 0.773   | 0.497  | 0.596          | 0.372       | 0.403   | 0.276             | 0.849          | 0.598      |
+| XGBoost       | 0.763   | 0.495  | 0.605          | 0.349       | 0.381   | 0.279             | 0.827          | 0.594      |
+| LightGBM      | 0.778   | 0.518  | 0.635          | 0.342       | 0.376   | 0.285             | 0.839          | 0.603      |
+
+* "Tuned" means the threshold that maximises F2 on held-out *training* data, which buys recall (about 0.84) at the price of precision (about 0.28).
+* Always predicting "no default" is already 81% accurate, so accuracy alone says little here.
+* The three models are within about 0.015 ROC-AUC of each other; the differences are small.
+* Reproduce with `python honest_evaluation.py` (add `--compare` to also see the SMOTE-before-split numbers, which reproduce section 1: ROC-AUC 0.959, precision 0.935, recall 0.873, F2 0.884).
 
 ---
 
@@ -151,7 +180,7 @@ The model can assist financial institutions in:
 * Reducing financial losses
 * Optimizing loan approval strategies
 
-A classification **threshold of 0.5** was selected to balance false positives and false negatives.
+The comparison table in the notebook uses the default classification threshold of 0.5. For a recall-focused use, a lower threshold (chosen on training data, not on the test set) catches far more defaulters at the cost of many more false alarms; see the table above.
 
 ---
 
@@ -165,7 +194,6 @@ A classification **threshold of 0.5** was selected to balance false positives an
 * Scikit-Learn
 * XGBoost
 * LightGBM
-* CatBoost
 * Imbalanced-Learn (SMOTE)
 
 ---
@@ -174,8 +202,9 @@ A classification **threshold of 0.5** was selected to balance false positives an
 
 1. `pip install -r requirements.txt`
 2. Open `22324028_main.ipynb` in Jupyter or Colab and run all cells. The notebook reads `train_dataset_final1.csv` and `validate_dataset_final.csv` from the same folder, so keep it in the repository root.
-3. It writes `random_forest_feature_importance.csv`, `xgboost_feature_importance.csv` and `submission_final_rf.csv` next to the notebook.
-4. `sweetviz` and `ydata-profiling` are only used for the optional automated EDA reports and can be skipped if you remove those cells.
+3. For the leak-free evaluation described above, run `python honest_evaluation.py` (about 5 minutes; add `--compare` to also reproduce the SMOTE-before-split numbers).
+4. The notebook writes `random_forest_feature_importance.csv`, `xgboost_feature_importance.csv` and `submission_final_rf.csv` next to the notebook.
+5. `sweetviz` and `ydata-profiling` are only used for the optional automated EDA reports and can be skipped if you remove those cells.
 
 ---
 
@@ -185,6 +214,7 @@ A classification **threshold of 0.5** was selected to balance false positives an
 credit-default-prediction/
 
 ├── 22324028_main.ipynb               # Main notebook (EDA, models, evaluation)
+├── honest_evaluation.py              # Leak-free cross-validated evaluation
 ├── Final_dataset_22324025.csv        # Full cleaned dataset
 ├── train_dataset_final1.csv          # Training split
 ├── validate_dataset_final.csv        # Validation split
