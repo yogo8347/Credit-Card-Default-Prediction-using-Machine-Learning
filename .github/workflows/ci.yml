@@ -1,0 +1,36 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-serving.txt -r requirements-dev.txt
+      - name: Lint (undefined names, unused imports)
+        run: python -m pyflakes credit_default tests
+      - name: Unit and API tests
+        run: pytest tests -q
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (trains the model inside)
+        run: docker build -t credit-default .
+      - name: Smoke-test the running container
+        run: |
+          docker run -d --name svc -p 8000:8000 credit-default
+          for i in $(seq 1 30); do curl -fs localhost:8000/health && break; sleep 2; done
+          curl -fs localhost:8000/health | grep -q '"status":"ok"'
+          curl -fs -X POST localhost:8000/predict -H 'content-type: application/json' -d '{"marriage":1,"sex":0,"education":2,"LIMIT_BAL":60000,"age":35,"pay_0":2,"pay_2":2,"pay_3":2,"pay_4":0,"pay_5":0,"pay_6":0,"Bill_amt1":60000,"Bill_amt2":58000,"Bill_amt3":56000,"Bill_amt4":30000,"Bill_amt5":22000,"Bill_amt6":20000,"pay_amt1":2000,"pay_amt2":0,"pay_amt3":1100,"pay_amt4":1800,"pay_amt5":1500,"pay_amt6":1500}' | tee /dev/stderr | grep -q default_probability
+          docker logs svc
