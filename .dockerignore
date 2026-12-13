@@ -1,0 +1,10 @@
+.git
+.github
+tests
+model
+__pycache__
+*.ipynb
+*.pdf
+Final_dataset_22324025.csv
+validate_dataset_final.csv
+figures

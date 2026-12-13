@@ -35,39 +35,18 @@ from sklearn.metrics import (average_precision_score, fbeta_score, precision_sco
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from xgboost import XGBClassifier
 
+from credit_default.features import TARGET, build_features
+
 warnings.filterwarnings("ignore")
 SEED = 42
 DATA = "train_dataset_final1.csv"
 
 
-def max_consecutive_lates(row):
-    streak = best = 0
-    for val in row:
-        if val > 0:
-            streak += 1
-            best = max(best, streak)
-        else:
-            streak = 0
-    return best
-
-
 def load():
-    """Same cleaning and row-wise features as notebook cells 100-107."""
+    """Same cleaning and row-wise features as notebook cells 100-107 (implemented once, in
+    credit_default/features.py, and shared with the serving code)."""
     df = pd.read_csv(DATA)
-    df = df.drop(columns=["Customer_ID"], errors="ignore")
-    df["age"] = pd.to_numeric(df["age"], errors="coerce")
-    df["education"] = df["education"].apply(lambda x: 4 if x > 4 else x)
-    y = df["next_month_default"].astype(int)
-    X = df.drop(columns=["next_month_default"])
-    bill = [f"Bill_amt{i}" for i in range(1, 7)]
-    pay = [f"pay_amt{i}" for i in range(1, 7)]
-    X["AVG_Bill_amt"] = X[bill].mean(axis=1)
-    X["PAY_TO_BILL_ratio"] = X[pay].sum(axis=1) / (X[bill].sum(axis=1) + 1)
-    X["utilization_factor"] = X["AVG_Bill_amt"] / (X["LIMIT_BAL"] + 1)
-    status = [f"pay_{i}" for i in [0, 2, 3, 4, 5, 6]]
-    X["delinquency_streak"] = X[status].apply(max_consecutive_lates, axis=1)
-    X = X.replace([np.inf, -np.inf], np.nan)
-    return X, y
+    return build_features(df), df[TARGET].astype(int)
 
 
 def models():

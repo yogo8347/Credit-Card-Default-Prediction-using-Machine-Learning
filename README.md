@@ -236,6 +236,32 @@ credit-default-prediction/
 ---
 
 
+## Serving the model (production-ready package)
+
+The notebook and scripts above are for analysis. The `credit_default/` package turns the final model into a
+tested, containerised scoring service.
+
+```bash
+pip install -r requirements-serving.txt
+python -m credit_default.train --data train_dataset_final1.csv --out model   # writes model/ + metadata.json
+uvicorn credit_default.api:app --port 8000
+```
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | `ok`, or `degraded` with the reason if the model failed to load (the process stays up) |
+| `GET /model` | version, parameters, threshold, hold-out metrics, training-data hash |
+| `POST /predict` | one customer in, calibrated default probability and `flagged` out |
+| `POST /predict/batch` | up to 1,000 customers |
+
+Inputs are validated (ranges, no unknown fields, optional `age`); bad input gets HTTP 422 and is never scored.
+Interactive docs are at `/docs`. Docker: `docker build -t credit-default . && docker run -p 8000:8000 credit-default`
+(the image trains the model at build time, so no binary model sits in git).
+
+Tests and lint run in CI (`.github/workflows/ci.yml`): `pip install -r requirements-serving.txt -r requirements-dev.txt && pytest tests -q`.
+See [MODEL_CARD.md](MODEL_CARD.md) for intended use and limits, including a note that sex, marital status and
+age should be removed and re-evaluated before any real-world use.
+
 ## License
 
 Released under the [MIT License](LICENSE).
