@@ -132,24 +132,21 @@ The **F2 Score** was emphasized because it prioritizes **recall**, which is impo
 
 ## 🏆 Final Model Performance
 
-### 1. As evaluated in the notebook (SMOTE applied before the split)
+### 1. As evaluated in the notebook (split first, test set left at the natural 19% default rate)
 
-The **Random Forest classifier** scored best in the notebook's final comparison (threshold 0.50):
+The notebook's final cells (106-117) split the original rows 80/20 first, fit the imputer and SMOTE on the training part only, and choose thresholds on a validation slice of the training data. The 5,050 test customers are never resampled or used for tuning. Results on that test set:
 
-| Metric    | Score  |
-| --------- | ------ |
-| Accuracy  | 0.9061 |
-| Precision | 0.9339 |
-| Recall    | 0.8740 |
-| F2 Score  | 0.8854 |
-| ROC-AUC   | 0.9595 |
+| Model | ROC-AUC | F2 at validation-chosen threshold | F2 at fixed threshold 0.50 |
+| ----- | ------- | --------------------------------- | -------------------------- |
+| LightGBM | 0.780 | 0.603 | not run |
+| Random Forest | 0.777 | 0.602 | 0.398 |
+| XGBoost | 0.761 | 0.598 | 0.387 |
+| Logistic Regression | 0.763 | 0.584 | not run |
+| Gradient Boosting | 0.784 | not run | 0.405 |
+| AdaBoost | 0.772 | not run | 0.441 |
+| Decision Tree | 0.613 | 0.387 | not run |
 
-> **Read these numbers with care.** In the final cells (105-115) SMOTE is applied to the *whole*
-> dataset before it is split into train and test. The test set therefore contains synthetic
-> customers interpolated from training customers, and it is **50% defaulters**, whereas the real
-> data is about **19% defaulters**. Scores on such a test set are optimistic and are not
-> expected real-world performance. (The thresholds in cells 111 and 117 are also tuned on that
-> same test set.)
+> **History.** An earlier version of the notebook applied SMOTE to the *whole* dataset before the split, which made the test set 50% synthetic-heavy defaulters and tuned thresholds on it. That version reported ROC-AUC 0.9595, precision 0.934, recall 0.874 and F2 0.885 for Random Forest. Those numbers were inflated by the leak and are not expected real-world performance; the table above replaces them.
 
 ### 2. Leak-free evaluation (`honest_evaluation.py`)
 
@@ -167,7 +164,7 @@ training part, and every metric computed on untouched, naturally distributed row
 * "Tuned" means the threshold that maximises F2 on held-out *training* data, which buys recall (about 0.84) at the price of precision (about 0.28).
 * Always predicting "no default" is already 81% accurate, so accuracy alone says little here.
 * The three models are within about 0.015 ROC-AUC of each other; the differences are small.
-* Reproduce with `python honest_evaluation.py` (add `--compare` to also see the SMOTE-before-split numbers, which reproduce section 1: ROC-AUC 0.959, precision 0.935, recall 0.873, F2 0.884).
+* Reproduce with `python honest_evaluation.py` (add `--compare` to also see the SMOTE-before-split numbers, which reproduces the old inflated figures: ROC-AUC 0.959, precision 0.935, recall 0.873, F2 0.884).
 
 ### 3. Tuned and calibrated LightGBM (`tune_model.py`)
 
