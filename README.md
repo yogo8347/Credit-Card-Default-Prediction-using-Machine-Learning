@@ -235,3 +235,7 @@ credit-default-prediction/
 
 ---
 
+
+## License
+
+Released under the [MIT License](LICENSE).
