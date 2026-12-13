@@ -170,6 +170,15 @@ A classification **threshold of 0.5** was selected to balance false positives an
 
 ---
 
+## ▶️ Run it
+
+1. `pip install -r requirements.txt`
+2. Open `22324028_main.ipynb` in Jupyter or Colab and run all cells. The notebook reads `train_dataset_final1.csv` and `validate_dataset_final.csv` from the same folder, so keep it in the repository root.
+3. It writes `random_forest_feature_importance.csv`, `xgboost_feature_importance.csv` and `submission_final_rf.csv` next to the notebook.
+4. `sweetviz` and `ydata-profiling` are only used for the optional automated EDA reports and can be skipped if you remove those cells.
+
+---
+
 ## 📁 Project Structure
 
 ```
