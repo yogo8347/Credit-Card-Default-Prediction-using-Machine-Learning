@@ -169,6 +169,20 @@ training part, and every metric computed on untouched, naturally distributed row
 * The three models are within about 0.015 ROC-AUC of each other; the differences are small.
 * Reproduce with `python honest_evaluation.py` (add `--compare` to also see the SMOTE-before-split numbers, which reproduce section 1: ROC-AUC 0.959, precision 0.935, recall 0.873, F2 0.884).
 
+### 3. Tuned and calibrated LightGBM (`tune_model.py`)
+
+Hyper-parameters were searched with 5-fold CV on 80% of the original rows (scored by PR-AUC, 40 random trials), the winner was probability-calibrated (isotonic), and the F2 threshold was chosen on out-of-fold training predictions. The remaining 20% of rows (5,050 customers, natural 19% default rate) were scored once:
+
+| Model | ROC-AUC | PR-AUC | Precision | Recall | F2 |
+|---|---|---|---|---|---|
+| Untuned LightGBM, threshold 0.50 | 0.776 | 0.521 | 0.429 | 0.609 | 0.562 |
+| Tuned + calibrated, threshold 0.50 | 0.792 | 0.536 | 0.669 | 0.347 | 0.384 |
+| Tuned + calibrated, tuned threshold (0.13) | 0.792 | 0.536 | 0.326 | 0.779 | 0.609 |
+
+* Tuning gives a small, real gain (+0.016 ROC-AUC, +0.015 PR-AUC). Choosing a recall-oriented threshold lifts F2 from 0.56 to 0.61, at the cost of precision (about one in three flagged customers actually defaults).
+* The best configuration was heavily regularised (500 trees, learning rate 0.01, L2 = 20, 50% column sampling), which suggests the signal is limited rather than the models under-fitting.
+* Reproduce with `python tune_model.py` (about 10 minutes; `--trials` sets the search size). Numbers come from one split, so treat differences in the third decimal as noise.
+
 ---
 
 ## 💼 Business Impact
@@ -215,6 +229,7 @@ credit-default-prediction/
 
 ├── 22324028_main.ipynb               # Main notebook (EDA, models, evaluation)
 ├── honest_evaluation.py              # Leak-free cross-validated evaluation
+├── tune_model.py                     # Leak-free LightGBM tuning + calibration
 ├── Final_dataset_22324025.csv        # Full cleaned dataset
 ├── train_dataset_final1.csv          # Training split
 ├── validate_dataset_final.csv        # Validation split
